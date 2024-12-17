@@ -1,3 +1,5 @@
+import { PreferenceSettings } from '../../types'
+
 type User = {
   name: string
   age: number
