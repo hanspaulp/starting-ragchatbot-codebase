@@ -8,7 +8,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { toast } from "sonner"
-import { Session } from '@supabase/supabase-js'
 import { Instagram } from "@/components/ui/icons/index"
 import type { Database } from "../types/supabase"
 
@@ -17,7 +16,6 @@ type Profile = Database['public']['Tables']['users']['Row']
 export default function MatchPage() {
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [currentIndex, setCurrentIndex] = useState(0)
-  const [session, setSession] = useState<Session | null>(null)
   const router = useRouter()
 
   useEffect(() => {
@@ -27,7 +25,6 @@ export default function MatchPage() {
         router.push('/login')
         return
       }
-      setSession(session)
       fetchProfiles()
     }
     

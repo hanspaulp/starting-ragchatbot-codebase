@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
+import { AuthError } from '@supabase/supabase-js'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -38,8 +39,9 @@ export default function LoginPage() {
       toast.success('Logged in successfully!')
       router.push('/')
       router.refresh()
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to login')
+    } catch (error) {
+      const authError = error as AuthError
+      toast.error(authError.message || 'Failed to login')
     } finally {
       setLoading(false)
     }
@@ -59,8 +61,9 @@ export default function LoginPage() {
 
       if (error) throw error
       toast.success('Check your email to confirm your account!')
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to sign up')
+    } catch (error) {
+      const authError = error as AuthError
+      toast.error(authError.message || 'Failed to sign up')
     } finally {
       setLoading(false)
     }

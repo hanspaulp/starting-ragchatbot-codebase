@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "sonner"
-import { Session } from '@supabase/supabase-js'
+import { Session, PostgrestError } from '@supabase/supabase-js'
 import {
   Select,
   SelectContent,
@@ -47,7 +47,17 @@ export default function CreateProfilePage() {
       setLoading(false)
     }
 
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session)
+      if (!session) {
+        router.push('/login')
+      }
+    })
+
     checkAuth()
+    return () => subscription.unsubscribe()
   }, [router, supabase.auth])
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -226,9 +236,17 @@ export default function CreateProfilePage() {
       router.push('/match')
     } catch (err) {
       console.error('Full error object:', err)
-      const error = err as any
-      const message = error.message || error.msg || error.error_description || 'Failed to create profile'
-      toast.error(message)
+      let errorMessage = 'Failed to create profile'
+      
+      if (err instanceof Error) {
+        errorMessage = err.message
+      } else if (typeof err === 'object' && err !== null) {
+        // Handle PostgrestError or any other error object
+        const errorObj = err as { message?: string, details?: string }
+        errorMessage = errorObj.message || errorObj.details || errorMessage
+      }
+      
+      toast.error(errorMessage)
     } finally {
       setLoading(false)
     }
