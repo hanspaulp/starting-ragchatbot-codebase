@@ -31,8 +31,8 @@ export async function createServerSupabaseClient() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookies: {
-        get(name: string) {
-          return cookieStore.get(name)?.value
+        parse(name: string) {
+          return cookieStore.get(name)?.value ?? ''
         },
         set(name: string, value: string, options: CookieOptions) {
           cookieStore.set(name, value, options)
