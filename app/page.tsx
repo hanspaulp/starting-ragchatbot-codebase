@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "sonner"
-import { Session, PostgrestError } from '@supabase/supabase-js'
+import { Session } from '@supabase/supabase-js'
 import {
   Select,
   SelectContent,
@@ -36,6 +36,7 @@ export default function CreateProfilePage() {
   })
 
   // Check authentication
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     const checkAuth = async () => {
       const { data: { session }, error } = await supabase.auth.getSession()
@@ -241,7 +242,6 @@ export default function CreateProfilePage() {
       if (err instanceof Error) {
         errorMessage = err.message
       } else if (typeof err === 'object' && err !== null) {
-        // Handle PostgrestError or any other error object
         const errorObj = err as { message?: string, details?: string }
         errorMessage = errorObj.message || errorObj.details || errorMessage
       }
