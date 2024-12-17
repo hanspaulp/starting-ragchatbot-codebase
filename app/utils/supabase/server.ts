@@ -1,9 +1,9 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
-import { Database } from '@/types/supabase'
+import { Database } from '../../types/supabase'
 
-export default function createServerSupabaseClient() {
-  const cookieStore = cookies()
+export default async function createServerSupabaseClient() {
+  const cookieStore = await cookies()
   
   return createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

@@ -75,7 +75,9 @@ export default function MatchPage() {
       <Card className="max-w-md mx-auto">
         <CardHeader>
           <Avatar className="w-32 h-32 mx-auto">
-            <AvatarImage src={profile.image} alt={profile.name} />
+            {profile.image ? (
+              <AvatarImage src={profile.image} alt={profile.name} />
+            ) : null}
             <AvatarFallback>{profile.name[0]}</AvatarFallback>
           </Avatar>
           <CardTitle className="text-center mt-4">{profile.name}</CardTitle>

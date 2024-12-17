@@ -23,7 +23,7 @@ export default function CreateProfilePage() {
   const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
   const [session, setSession] = useState<Session | null>(null)
-  const authListener = useRef<{subscription: { unsubscribe: () => void } | null}>(null)
+  const authListener = useRef<{ subscription: { unsubscribe: () => void } } | null>(null)
   const [formData, setFormData] = useState({
     name: '',
     age: '',

@@ -21,6 +21,6 @@ export interface Profile {
   university: string;
   bio: string;
   instagram: string | null;
-  image: string;
+  image: string | null | undefined;
   preferences?: PreferenceSettings;
 } 

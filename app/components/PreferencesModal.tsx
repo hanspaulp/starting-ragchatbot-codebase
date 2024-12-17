@@ -5,7 +5,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Slider } from '@/components/ui/slider'
 import { MultiSelect } from '@/components/ui/multi-select'
 import { Button } from '@/components/ui/button'
-import { PreferenceSettings } from '@/types'
+import type { PreferenceSettings } from '../../types'
 
 export function PreferencesModal({ 
   isOpen, 
