@@ -31,13 +31,16 @@ export async function createServerSupabaseClient() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookies: {
-        parse(name: string) {
-          return cookieStore.get(name)?.value ?? ''
+        getAll: () => {
+          return Array.from(cookieStore.getAll()).map(({ name, value }) => ({
+            name,
+            value,
+          }))
         },
-        set(name: string, value: string, options: CookieOptions) {
+        set: (name: string, value: string, options: CookieOptions) => {
           cookieStore.set(name, value, options)
         },
-        remove(name: string, options: CookieOptions) {
+        remove: (name: string, options: CookieOptions) => {
           cookieStore.set(name, '', { ...options, maxAge: 0 })
         }
       }
