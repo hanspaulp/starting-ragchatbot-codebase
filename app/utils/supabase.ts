@@ -37,10 +37,10 @@ export async function createServerSupabaseClient() {
             value,
           }))
         },
-        set: (name: string, value: string, options: CookieOptions) => {
+        setCookie: (name: string, value: string, options: CookieOptions) => {
           cookieStore.set(name, value, options)
         },
-        remove: (name: string, options: CookieOptions) => {
+        deleteCookie: (name: string, options: CookieOptions) => {
           cookieStore.set(name, '', { ...options, maxAge: 0 })
         }
       }
