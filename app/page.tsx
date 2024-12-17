@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/utils/supabase"
 import { Button } from "@/components/ui/button"
@@ -23,6 +23,7 @@ export default function CreateProfilePage() {
   const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
   const [session, setSession] = useState<Session | null>(null)
+  const authListener = useRef<{subscription: { unsubscribe: () => void } | null}>(null)
   const [formData, setFormData] = useState({
     name: '',
     age: '',
@@ -48,18 +49,20 @@ export default function CreateProfilePage() {
       setLoading(false)
     }
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session)
       if (!session) {
         router.push('/login')
       }
     })
 
+    authListener.current = { subscription }
     checkAuth()
-    return () => subscription.unsubscribe()
-  }, [router, supabase.auth])
+
+    return () => {
+      authListener.current?.subscription?.unsubscribe()
+    }
+  }, [router])
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
