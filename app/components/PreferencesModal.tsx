@@ -9,21 +9,26 @@ import type { PreferenceSettings } from '../../types'
 
 export function PreferencesModal({ 
   isOpen, 
-  onClose, 
-  preferences, 
-  onSave,
+  onCloseAction, 
+  preferences,
+  selectedInterests = [], 
+  onSaveAction,
+  onInterestsChangeAction,
   availableInterests 
 }: {
   isOpen: boolean
-  onClose: () => void
+  onCloseAction: () => void
   preferences: PreferenceSettings
-  onSave: (prefs: PreferenceSettings) => void
+  selectedInterests?: string[]
+  onSaveAction: (prefs: PreferenceSettings) => void
+  onInterestsChangeAction?: (interests: string[]) => void
   availableInterests: string[]
 }) {
   const [localPrefs, setLocalPrefs] = useState(preferences)
+  const [localInterests, setLocalInterests] = useState(selectedInterests)
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={onCloseAction}>
       <DialogContent>
         <div className="space-y-6">
           <h2 className="text-2xl font-bold">Match Preferences</h2>
@@ -34,20 +39,20 @@ export function PreferencesModal({
               <div className="flex items-center space-x-4">
                 <input
                   type="number"
-                  value={localPrefs.ageRange.min}
+                  value={localPrefs.min_age}
                   onChange={(e) => setLocalPrefs({
                     ...localPrefs,
-                    ageRange: { ...localPrefs.ageRange, min: parseInt(e.target.value) }
+                    min_age: parseInt(e.target.value)
                   })}
                   className="w-20"
                 />
                 <span>to</span>
                 <input
                   type="number"
-                  value={localPrefs.ageRange.max}
+                  value={localPrefs.max_age}
                   onChange={(e) => setLocalPrefs({
                     ...localPrefs,
-                    ageRange: { ...localPrefs.ageRange, max: parseInt(e.target.value) }
+                    max_age: parseInt(e.target.value)
                   })}
                   className="w-20"
                 />
@@ -57,10 +62,10 @@ export function PreferencesModal({
             <div>
               <label className="text-sm font-medium">Maximum Distance (km)</label>
               <Slider
-                value={[localPrefs.maxDistance]}
+                value={[localPrefs.max_distance]}
                 onValueChange={([value]) => setLocalPrefs({
                   ...localPrefs,
-                  maxDistance: value
+                  max_distance: value
                 })}
                 min={1}
                 max={500}
@@ -71,10 +76,10 @@ export function PreferencesModal({
               <label className="text-sm font-medium">Interested In</label>
               <MultiSelect
                 options={['he/him', 'she/her', 'they/them']}
-                selected={localPrefs.lookingFor}
+                selected={localPrefs.preferred_pronouns}
                 onChange={(values) => setLocalPrefs({
                   ...localPrefs,
-                  lookingFor: values
+                  preferred_pronouns: values
                 })}
               />
             </div>
@@ -83,20 +88,20 @@ export function PreferencesModal({
               <label className="text-sm font-medium">Preferred Activities</label>
               <MultiSelect
                 options={availableInterests}
-                selected={localPrefs.interests}
-                onChange={(values) => setLocalPrefs({
-                  ...localPrefs,
-                  interests: values
-                })}
+                selected={localInterests}
+                onChange={(values) => {
+                  setLocalInterests(values)
+                  onInterestsChangeAction?.(values)
+                }}
               />
             </div>
           </div>
 
           <div className="flex justify-end space-x-4">
-            <Button variant="outline" onClick={onClose}>Cancel</Button>
+            <Button variant="outline" onClick={onCloseAction}>Cancel</Button>
             <Button onClick={() => {
-              onSave(localPrefs)
-              onClose()
+              onSaveAction(localPrefs)
+              onCloseAction()
             }}>Save Preferences</Button>
           </div>
         </div>

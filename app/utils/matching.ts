@@ -1,4 +1,4 @@
-import { PreferenceSettings } from '../../types'
+import { PreferenceSettings } from '../types'
 
 type User = {
   name: string
@@ -38,10 +38,11 @@ export const calculateDistance = (
 export const calculateMatchScore = (
   user1: User,
   user2: User,
-  preferences: PreferenceSettings
+  preferences: PreferenceSettings,
+  userInterests: string[] = []
 ): number => {
   // Early returns for deal-breakers
-  if (!preferences.lookingFor.includes(user2.pronoun)) return 0
+  if (!preferences.preferred_pronouns.includes(user2.pronoun)) return 0
   
   const distance = calculateDistance(
     user1.location.latitude,
@@ -49,10 +50,10 @@ export const calculateMatchScore = (
     user2.location.latitude,
     user2.location.longitude
   )
-  if (distance > preferences.maxDistance) return 0
+  if (distance > preferences.max_distance) return 0
   
-  if (user2.age < preferences.ageRange.min || 
-      user2.age > preferences.ageRange.max) return 0
+  if (user2.age < preferences.min_age || 
+      user2.age > preferences.max_age) return 0
 
   let score = 0
   
@@ -63,21 +64,23 @@ export const calculateMatchScore = (
   score += (sharedInterests.length / Math.max(user1.interests.length, user2.interests.length)) * 40
 
   // Distance (30%)
-  score += (1 - (distance / preferences.maxDistance)) * 30
+  score += (1 - (distance / preferences.max_distance)) * 30
 
   // Age compatibility (20%)
   const ageDiff = Math.abs(user1.age - user2.age)
   const maxAgeDiff = Math.max(
-    Math.abs(preferences.ageRange.max - user1.age),
-    Math.abs(preferences.ageRange.min - user1.age)
+    Math.abs(preferences.max_age - user1.age),
+    Math.abs(preferences.min_age - user1.age)
   )
   score += (1 - (ageDiff / maxAgeDiff)) * 20
 
   // Preferred activities bonus (10%)
-  const preferredActivities = preferences.interests.filter(interest =>
-    user2.interests.includes(interest)
-  )
-  score += (preferredActivities.length / preferences.interests.length) * 10
+  if (userInterests.length > 0) {
+    const preferredActivities = userInterests.filter(interest =>
+      user2.interests.includes(interest)
+    )
+    score += (preferredActivities.length / userInterests.length) * 10
+  }
 
   return Math.round(score)
 } 

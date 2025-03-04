@@ -1,17 +1,45 @@
 import { createBrowserClient } from '@supabase/ssr'
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs'
-import { cookies } from 'next/headers'
 import { Database } from '../types/supabase'
 
-const createClient = () => {
-  return createBrowserClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  )
+const validateSupabaseCredentials = () => {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim()
+
+  if (!url) {
+    throw new Error(
+      'NEXT_PUBLIC_SUPABASE_URL is not defined in your environment variables.'
+    )
+  }
+
+  if (!key) {
+    throw new Error(
+      'NEXT_PUBLIC_SUPABASE_ANON_KEY is not defined in your environment variables.'
+    )
+  }
+
+  try {
+    new URL(url)
+  } catch {
+    throw new Error(
+      `NEXT_PUBLIC_SUPABASE_URL is invalid: ${url}. Please provide a valid URL.`
+    )
+  }
+
+  return { url, key }
 }
 
-export const supabase = createClient()
+const { url, key } = validateSupabaseCredentials()
 
-export async function createServerSupabaseClient() {
-  return createRouteHandlerClient<Database>({ cookies })
-} 
+export const createSupabaseClient = () => createBrowserClient<Database>(url, key, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+    flowType: 'pkce'
+  },
+  global: {
+    headers: {
+      'x-my-custom-header': 'my-app-name',
+    },
+  },
+}) 
