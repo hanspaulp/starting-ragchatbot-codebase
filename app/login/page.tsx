@@ -181,14 +181,36 @@ function LoginContent() {
       }
 
       // Mark the invite code as used - direct update to ensure correct table
-      console.log("Marking invite code as used");
-      const { error: updateError } = await supabase
-        .from("waitlist")
-        .update({ invite_used: true })
-        .eq("invite_code", formData.inviteCode);
+      console.log(
+        "Marking invite code as used in waitlist table for code:",
+        formData.inviteCode
+      );
 
-      if (updateError) {
-        console.error("Error marking invite as used:", updateError);
+      // First get the record to make sure we have the right ID
+      const { data: waitlistRecord, error: recordError } = await supabase
+        .from("waitlist")
+        .select("id, email, invite_code")
+        .eq("invite_code", formData.inviteCode)
+        .single();
+
+      if (recordError) {
+        console.error("Error finding waitlist record:", recordError);
+        // Continue with signup even if we can't mark it as used
+      } else {
+        console.log("Found waitlist record:", waitlistRecord);
+
+        // Now update the record
+        const { data: updateData, error: updateError } = await supabase
+          .from("waitlist")
+          .update({ invite_used: true })
+          .eq("id", waitlistRecord.id)
+          .select();
+
+        if (updateError) {
+          console.error("Error marking invite as used:", updateError);
+        } else {
+          console.log("Successfully marked invite as used:", updateData);
+        }
       }
 
       // Send welcome email
