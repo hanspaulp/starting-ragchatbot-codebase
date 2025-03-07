@@ -11,6 +11,9 @@ import { toast } from "sonner";
 import { AuthError } from "@supabase/supabase-js";
 import { sendWelcomeEmail } from "../actions/auth";
 
+// Version tag to confirm we're seeing the latest code
+const PAGE_VERSION = "v2023-07-05-2";
+
 // Create a component that uses useSearchParams
 function LoginContent() {
   const router = useRouter();
@@ -115,18 +118,50 @@ function LoginContent() {
     try {
       const supabase = createClientSupabaseClient();
 
-      // Verify the invite code
-      const { data: inviteData, error: inviteError } = await supabase
-        .from("invite_codes")
-        .select("*")
-        .eq("code", formData.inviteCode)
-        .eq("is_used", false)
-        .single();
+      console.log(
+        `${PAGE_VERSION} - Starting signup with code:`,
+        formData.inviteCode
+      );
 
-      if (inviteError || !inviteData) {
+      // IMPORTANT: Direct SQL approach to verify invite code
+      // This avoids any potential issues with table names in the generated JavaScript
+      const { data: inviteData, error: inviteError } = await supabase.rpc(
+        "verify_invite_code",
+        { code_to_check: formData.inviteCode }
+      );
+
+      // If the RPC function doesn't exist, fall back to direct query
+      if (
+        inviteError &&
+        inviteError.message?.includes(
+          'function "verify_invite_code" does not exist'
+        )
+      ) {
+        console.log("RPC function not found, trying direct query");
+
+        // Direct query to waitlist table
+        const { data: directData, error: directError } = await supabase
+          .from("waitlist")
+          .select("*")
+          .eq("invite_code", formData.inviteCode)
+          .eq("invite_used", false)
+          .single();
+
+        if (directError || !directData) {
+          console.error("Error checking waitlist:", directError);
+          toast.error("Invalid or already used invite code");
+          setLoading(false);
+          return;
+        }
+
+        console.log("Invite verified via direct query:", directData);
+      } else if (inviteError || !inviteData) {
+        console.error("Error verifying invite via RPC:", inviteError);
         toast.error("Invalid or already used invite code");
         setLoading(false);
         return;
+      } else {
+        console.log("Invite verified via RPC:", inviteData);
       }
 
       // Sign up the user
@@ -145,11 +180,16 @@ function LoginContent() {
         throw error;
       }
 
-      // Mark the invite code as used
-      await supabase
-        .from("invite_codes")
-        .update({ is_used: true, used_by: formData.email })
-        .eq("code", formData.inviteCode);
+      // Mark the invite code as used - direct update to ensure correct table
+      console.log("Marking invite code as used");
+      const { error: updateError } = await supabase
+        .from("waitlist")
+        .update({ invite_used: true })
+        .eq("invite_code", formData.inviteCode);
+
+      if (updateError) {
+        console.error("Error marking invite as used:", updateError);
+      }
 
       // Send welcome email
       await sendWelcomeEmail({
@@ -160,7 +200,7 @@ function LoginContent() {
       toast.success("Check your email to verify your account!");
       setIsSignUp(false);
     } catch (error) {
-      console.error("Signup error:", error);
+      console.error(`${PAGE_VERSION} - Signup error:`, error);
       toast.error(
         error instanceof AuthError
           ? error.message
