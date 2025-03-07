@@ -29,6 +29,14 @@ interface SendEmailProps {
   data?: EmailData;
 }
 
+// Define a type for Resend API errors
+interface ResendAPIError {
+  statusCode?: number;
+  message?: string;
+  name?: string;
+  [key: string]: unknown; // Allow other properties with unknown type
+}
+
 export async function sendEmail({ to, template, data }: SendEmailProps) {
   const templates = {
     waitlist_welcome: {
@@ -146,23 +154,56 @@ export async function sendEmail({ to, template, data }: SendEmailProps) {
   try {
     console.log("🚀 Attempting to send email:", { template, to });
 
+    // Check if API key is configured
+    if (!process.env.RESEND_API_KEY) {
+      console.error("❌ Resend API key is not configured");
+      return { error: "Email service is not properly configured" };
+    }
+
     const selectedTemplate = templates[template];
+    if (!selectedTemplate) {
+      console.error("❌ Invalid email template:", template);
+      return { error: "Invalid email template" };
+    }
+
     const html = baseEmailStyle.replace(
       "{{content}}",
       selectedTemplate.content
     );
 
-    const response = await resend.emails.send({
-      from: FROM_EMAIL,
-      to,
-      subject: selectedTemplate.subject,
-      html,
-    });
+    try {
+      const response = await resend.emails.send({
+        from: FROM_EMAIL,
+        to,
+        subject: selectedTemplate.subject,
+        html,
+      });
 
-    console.log("✅ Email sent successfully:", response);
-    return { success: true };
+      console.log("✅ Email sent successfully:", response);
+      return { success: true };
+    } catch (sendError: unknown) {
+      // Handle specific Resend API errors
+      const error = sendError as ResendAPIError;
+      console.error("❌ Resend API error:", error);
+
+      const errorMessage = error?.message || "Unknown email sending error";
+      const errorCode = error?.statusCode || 500;
+
+      console.error(
+        `Email sending failed with code ${errorCode}: ${errorMessage}`
+      );
+
+      // Return a user-friendly error
+      return {
+        error: "Failed to send email",
+        details: {
+          message: errorMessage,
+          code: errorCode,
+        },
+      };
+    }
   } catch (error) {
-    console.error("❌ Failed to send email:", error);
-    return { error: "Failed to send email" };
+    console.error("❌ Unexpected error in email sending:", error);
+    return { error: "Failed to process email request" };
   }
 }
