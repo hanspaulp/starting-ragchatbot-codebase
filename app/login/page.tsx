@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClientSupabaseClient } from "../utils/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,8 @@ import { toast } from "sonner";
 import { AuthError } from "@supabase/supabase-js";
 import { sendWelcomeEmail } from "../actions/auth";
 
-export default function LoginPage() {
+// Create a component that uses useSearchParams
+function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [loading, setLoading] = useState(false);
@@ -34,17 +35,11 @@ export default function LoginPage() {
     }
 
     if (code) {
-      setFormData((prev) => ({
-        ...prev,
-        inviteCode: code,
-      }));
+      setFormData((prev) => ({ ...prev, inviteCode: code }));
     }
 
     if (email) {
-      setFormData((prev) => ({
-        ...prev,
-        email: email,
-      }));
+      setFormData((prev) => ({ ...prev, email }));
     }
   }, [searchParams]);
 
@@ -58,51 +53,44 @@ export default function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const supabase = createClientSupabaseClient();
-    try {
-      setLoading(true);
+    setLoading(true);
 
-      // 1. Attempt login
+    try {
+      const supabase = createClientSupabaseClient();
       const { error } = await supabase.auth.signInWithPassword({
         email: formData.email,
         password: formData.password,
       });
 
-      if (error) throw error;
-
-      // 2. Wait for session to be fully established
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      if (!session?.user?.id) {
-        throw new Error("Session not established");
+      if (error) {
+        throw error;
       }
 
-      // 3. Check for existing profile
-      const { data: profile } = await supabase
+      console.log("Login successful, checking for profile...");
+      // Check if the user has a profile
+      const { data: profileData, error: profileError } = await supabase
         .from("users")
         .select("*")
-        .eq("id", session.user.id)
+        .eq("email", formData.email)
         .single();
 
-      // 4. Show success message
-      toast.success("Logged in successfully!");
-
-      // 5. Use Next.js router with replace to prevent back navigation
-      if (!profile) {
+      if (profileError && profileError.code !== "PGRST116") {
+        console.error("Error checking profile:", profileError);
+        toast.error("An error occurred while checking your profile");
+      } else if (!profileData) {
         console.log("No profile found, redirecting to profile creation...");
-        await router.replace("/profile/create");
+        router.push("/profile/create");
       } else {
         console.log("Profile found, redirecting to match page...");
-        await router.replace("/match");
+        router.push("/match");
       }
-
-      // 6. Force a router refresh after navigation
-      router.refresh();
     } catch (error) {
       console.error("Login error:", error);
-      toast.error((error as AuthError).message || "Failed to login");
+      toast.error(
+        error instanceof AuthError
+          ? error.message
+          : "An error occurred during login"
+      );
     } finally {
       setLoading(false);
     }
@@ -110,134 +98,205 @@ export default function LoginPage() {
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
-    const supabase = createClientSupabaseClient();
-    try {
-      setLoading(true);
+    setLoading(true);
 
-      // First verify invite code
+    if (!formData.inviteCode) {
+      toast.error("Invite code is required");
+      setLoading(false);
+      return;
+    }
+
+    if (!formData.name) {
+      toast.error("Name is required");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const supabase = createClientSupabaseClient();
+
+      // Verify the invite code
       const { data: inviteData, error: inviteError } = await supabase
-        .from("waitlist")
-        .select()
-        .eq("email", formData.email)
-        .eq("invite_code", formData.inviteCode)
-        .eq("invite_used", false)
+        .from("invite_codes")
+        .select("*")
+        .eq("code", formData.inviteCode)
+        .eq("is_used", false)
         .single();
 
       if (inviteError || !inviteData) {
-        throw new Error("Invalid invite code");
-      }
-
-      // Sign up - email is already verified via invite code
-      const { error: signUpError } = await supabase.auth.signUp({
-        email: formData.email,
-        password: formData.password,
-        options: {
-          data: {
-            full_name: formData.name || "Adventurer",
-          },
-          emailRedirectTo: `${window.location.origin}/login`,
-        },
-      });
-
-      if (signUpError?.message?.toLowerCase().includes("already registered")) {
-        toast.error("This email is already registered. Please login instead.");
-        setIsSignUp(false);
+        toast.error("Invalid or already used invite code");
+        setLoading(false);
         return;
       }
 
-      if (signUpError) throw signUpError;
-
-      // Mark invite as used
-      await supabase
-        .from("waitlist")
-        .update({ invite_used: true })
-        .eq("id", inviteData.id);
-
-      // Send welcome email directly since email is already verified
-      await sendWelcomeEmail({
+      // Sign up the user
+      const { error } = await supabase.auth.signUp({
         email: formData.email,
-        name: formData.name || "Adventurer",
+        password: formData.password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/login`,
+          data: {
+            name: formData.name,
+          },
+        },
       });
 
-      toast.success("Account created successfully! You can now log in.");
-      setIsSignUp(false); // Switch back to login form
+      if (error) {
+        throw error;
+      }
+
+      // Mark the invite code as used
+      await supabase
+        .from("invite_codes")
+        .update({ is_used: true, used_by: formData.email })
+        .eq("code", formData.inviteCode);
+
+      // Send welcome email
+      await sendWelcomeEmail({
+        email: formData.email,
+        name: formData.name,
+      });
+
+      toast.success("Check your email to verify your account!");
+      setIsSignUp(false);
     } catch (error) {
-      const authError = error as AuthError;
-      console.error("Signup error:", authError);
-      toast.error(authError.message || "Failed to sign up");
+      console.error("Signup error:", error);
+      toast.error(
+        error instanceof AuthError
+          ? error.message
+          : "An error occurred during sign up"
+      );
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="text-2xl font-bold text-center">
+    <div className="flex min-h-screen items-center justify-center p-4">
+      <div className="w-full max-w-md space-y-4">
+        <div className="text-center">
+          <h1 className="text-3xl font-bold">
             {isSignUp ? "Create Account" : "Welcome Back"}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form
-            onSubmit={isSignUp ? handleSignUp : handleLogin}
-            className="space-y-4"
-          >
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                name="email"
-                type="email"
-                value={formData.email}
-                onChange={handleChange}
-                required
-              />
-            </div>
+          </h1>
+          <p className="mt-2 text-gray-600">
+            {isSignUp
+              ? "Sign up to get started with AdventureMatch"
+              : "Sign in to your account"}
+          </p>
+        </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                name="password"
-                type="password"
-                value={formData.password}
-                onChange={handleChange}
-                required
-              />
-            </div>
-
-            {isSignUp && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-center">
+              {isSignUp ? "Sign Up" : "Sign In"}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form
+              onSubmit={isSignUp ? handleSignUp : handleLogin}
+              className="space-y-4"
+            >
               <div className="space-y-2">
-                <Label htmlFor="inviteCode">Invite Code</Label>
+                <Label htmlFor="email">Email</Label>
                 <Input
-                  id="inviteCode"
-                  name="inviteCode"
-                  type="text"
-                  value={formData.inviteCode}
-                  onChange={handleChange}
+                  id="email"
+                  name="email"
+                  type="email"
+                  placeholder="Enter your email"
                   required
+                  value={formData.email}
+                  onChange={handleChange}
+                  disabled={loading}
                 />
               </div>
-            )}
 
-            <div className="flex gap-4">
-              <Button type="submit" className="flex-1" disabled={loading}>
-                {loading ? "Loading..." : isSignUp ? "Sign Up" : "Login"}
+              <div className="space-y-2">
+                <Label htmlFor="password">Password</Label>
+                <Input
+                  id="password"
+                  name="password"
+                  type="password"
+                  placeholder="Enter your password"
+                  required
+                  value={formData.password}
+                  onChange={handleChange}
+                  disabled={loading}
+                />
+              </div>
+
+              {isSignUp && (
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="name">Full Name</Label>
+                    <Input
+                      id="name"
+                      name="name"
+                      type="text"
+                      placeholder="Enter your full name"
+                      required
+                      value={formData.name}
+                      onChange={handleChange}
+                      disabled={loading}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="inviteCode">Invite Code</Label>
+                    <Input
+                      id="inviteCode"
+                      name="inviteCode"
+                      type="text"
+                      placeholder="Enter your invite code"
+                      required
+                      value={formData.inviteCode}
+                      onChange={handleChange}
+                      disabled={loading}
+                    />
+                  </div>
+                </>
+              )}
+
+              <Button type="submit" className="w-full" disabled={loading}>
+                {loading
+                  ? isSignUp
+                    ? "Creating Account..."
+                    : "Signing In..."
+                  : isSignUp
+                  ? "Sign Up"
+                  : "Sign In"}
               </Button>
-              <Button
+            </form>
+
+            <div className="mt-4 text-center">
+              <button
                 type="button"
-                variant="outline"
-                className="flex-1"
+                className="text-sm text-blue-600 hover:underline"
                 onClick={() => setIsSignUp(!isSignUp)}
                 disabled={loading}
               >
-                {isSignUp ? "Back to Login" : "Create Account"}
-              </Button>
+                {isSignUp
+                  ? "Already have an account? Sign In"
+                  : "Don't have an account? Sign Up"}
+              </button>
             </div>
-          </form>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </div>
     </div>
+  );
+}
+
+// Main component that wraps the LoginContent with Suspense
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center">
+          Loading...
+        </div>
+      }
+    >
+      <LoginContent />
+    </Suspense>
   );
 }

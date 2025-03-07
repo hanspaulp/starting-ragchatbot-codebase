@@ -1,7 +1,7 @@
 // This runs on Supabase Edge Functions
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { sendEmail } from "./email.ts";
+import { sendEmail } from "./email";
 
 serve(async (req) => {
   console.log("Starting generate-invite function");

@@ -29,14 +29,24 @@ const createServerSupabaseClient = () => {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookies: {
-        get(name: string) {
-          return cookies().get(name)?.value;
+        async get(name: string) {
+          const cookiesObj = await cookies();
+          return cookiesObj.get(name)?.value;
         },
-        set(name: string, value: string, options: CookieOptions) {
-          cookies().set(name, value, options);
+        async set(name: string, value: string, options: CookieOptions) {
+          const cookiesObj = await cookies();
+          cookiesObj.set({
+            name,
+            value,
+            ...options,
+          });
         },
-        remove(name: string, options: CookieOptions) {
-          cookies().delete(name, options);
+        async remove(name: string, options: CookieOptions) {
+          const cookiesObj = await cookies();
+          cookiesObj.delete({
+            name,
+            ...options,
+          });
         },
       },
     }
