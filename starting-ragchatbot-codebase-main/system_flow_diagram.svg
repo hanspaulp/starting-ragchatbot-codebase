@@ -1,0 +1,135 @@
+<svg width="1000" height="800" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" 
+     refX="0" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#333" />
+    </marker>
+    <style>
+      .component { fill: #e3f2fd; stroke: #1976d2; stroke-width: 2; }
+      .database { fill: #f3e5f5; stroke: #7b1fa2; stroke-width: 2; }
+      .frontend { fill: #e8f5e8; stroke: #388e3c; stroke-width: 2; }
+      .external { fill: #fff3e0; stroke: #f57c00; stroke-width: 2; }
+      .flow { stroke: #333; stroke-width: 2; fill: none; marker-end: url(#arrowhead); }
+      .text { font-family: Arial, sans-serif; font-size: 12px; fill: #333; }
+      .title { font-family: Arial, sans-serif; font-size: 14px; font-weight: bold; fill: #333; }
+      .label { font-family: Arial, sans-serif; font-size: 10px; fill: #666; }
+    </style>
+  </defs>
+  
+  <!-- Title -->
+  <text x="500" y="30" class="title" text-anchor="middle" font-size="18">RAG Chatbot System Flow</text>
+  
+  <!-- Frontend Layer -->
+  <rect x="50" y="60" width="200" height="80" class="frontend" rx="5"/>
+  <text x="150" y="85" class="title" text-anchor="middle">Frontend</text>
+  <text x="150" y="105" class="text" text-anchor="middle">HTML/CSS/JS</text>
+  <text x="150" y="120" class="text" text-anchor="middle">Chat Interface</text>
+  
+  <!-- FastAPI Server -->
+  <rect x="350" y="60" width="200" height="80" class="component" rx="5"/>
+  <text x="450" y="85" class="title" text-anchor="middle">FastAPI Server</text>
+  <text x="450" y="105" class="text" text-anchor="middle">app.py</text>
+  <text x="450" y="120" class="text" text-anchor="middle">CORS + Static Files</text>
+  
+  <!-- Document Processing Flow -->
+  <rect x="50" y="180" width="150" height="60" class="external" rx="5"/>
+  <text x="125" y="205" class="title" text-anchor="middle">Course Docs</text>
+  <text x="125" y="220" class="text" text-anchor="middle">PDF/DOCX/TXT</text>
+  
+  <rect x="250" y="180" width="150" height="60" class="component" rx="5"/>
+  <text x="325" y="200" class="title" text-anchor="middle">Document</text>
+  <text x="325" y="215" class="title" text-anchor="middle">Processor</text>
+  <text x="325" y="230" class="text" text-anchor="middle">Chunking</text>
+  
+  <!-- RAG System Core -->
+  <rect x="450" y="180" width="180" height="120" class="component" rx="5"/>
+  <text x="540" y="205" class="title" text-anchor="middle">RAG System</text>
+  <text x="540" y="220" class="text" text-anchor="middle">rag_system.py</text>
+  <text x="540" y="235" class="text" text-anchor="middle">Main Orchestrator</text>
+  <text x="540" y="250" class="text" text-anchor="middle">• Session Manager</text>
+  <text x="540" y="265" class="text" text-anchor="middle">• Tool Manager</text>
+  <text x="540" y="280" class="text" text-anchor="middle">• Search Coordination</text>
+  
+  <!-- Vector Store -->
+  <rect x="700" y="180" width="150" height="80" class="database" rx="5"/>
+  <text x="775" y="205" class="title" text-anchor="middle">Vector Store</text>
+  <text x="775" y="220" class="text" text-anchor="middle">ChromaDB</text>
+  <text x="775" y="235" class="text" text-anchor="middle">Course Metadata</text>
+  <text x="775" y="250" class="text" text-anchor="middle">Content Chunks</text>
+  
+  <!-- AI Components -->
+  <rect x="250" y="350" width="150" height="80" class="component" rx="5"/>
+  <text x="325" y="375" class="title" text-anchor="middle">Search Tools</text>
+  <text x="325" y="390" class="text" text-anchor="middle">CourseSearchTool</text>
+  <text x="325" y="405" class="text" text-anchor="middle">Semantic Search</text>
+  <text x="325" y="420" class="text" text-anchor="middle">Tool Definitions</text>
+  
+  <rect x="450" y="350" width="150" height="80" class="component" rx="5"/>
+  <text x="525" y="375" class="title" text-anchor="middle">AI Generator</text>
+  <text x="525" y="390" class="text" text-anchor="middle">Claude Integration</text>
+  <text x="525" y="405" class="text" text-anchor="middle">Function Calling</text>
+  <text x="525" y="420" class="text" text-anchor="middle">Response Generation</text>
+  
+  <!-- External API -->
+  <rect x="700" y="350" width="150" height="80" class="external" rx="5"/>
+  <text x="775" y="375" class="title" text-anchor="middle">Anthropic API</text>
+  <text x="775" y="390" class="text" text-anchor="middle">Claude Sonnet 4</text>
+  <text x="775" y="405" class="text" text-anchor="middle">Function Tools</text>
+  <text x="775" y="420" class="text" text-anchor="middle">AI Responses</text>
+  
+  <!-- User Query Flow Arrows -->
+  <path d="M 250 100 L 350 100" class="flow"/>
+  <text x="300" y="95" class="label" text-anchor="middle">User Query</text>
+  
+  <path d="M 450 140 L 450 180" class="flow"/>
+  <text x="470" y="165" class="label">Route to RAG</text>
+  
+  <!-- Document Processing Flow -->
+  <path d="M 200 210 L 250 210" class="flow"/>
+  <text x="225" y="205" class="label" text-anchor="middle">Load</text>
+  
+  <path d="M 400 210 L 450 210" class="flow"/>
+  <text x="425" y="205" class="label" text-anchor="middle">Process</text>
+  
+  <path d="M 630 220 L 700 220" class="flow"/>
+  <text x="665" y="215" class="label" text-anchor="middle">Store</text>
+  
+  <!-- Query Processing Flow -->
+  <path d="M 540 300 L 525 350" class="flow"/>
+  <text x="520" y="330" class="label">Generate with Tools</text>
+  
+  <path d="M 450 390 L 400 390" class="flow"/>
+  <text x="425" y="385" class="label" text-anchor="middle">Use Tools</text>
+  
+  <path d="M 325 350 L 325 300" class="flow"/>
+  <path d="M 325 300 L 700 260" class="flow"/>
+  <text x="500" y="285" class="label" text-anchor="middle">Search Vectors</text>
+  
+  <path d="M 600 390 L 700 390" class="flow"/>
+  <text x="650" y="385" class="label" text-anchor="middle">API Call</text>
+  
+  <!-- Response Flow -->
+  <path d="M 700 350 L 600 350" class="flow"/>
+  <path d="M 525 350 L 525 300" class="flow"/>
+  <path d="M 450 250 L 450 140" class="flow"/>
+  <path d="M 350 100 L 250 100" class="flow"/>
+  <text x="300" y="120" class="label" text-anchor="middle">AI Response</text>
+  
+  <!-- Legend -->
+  <rect x="50" y="500" width="900" height="250" fill="none" stroke="#ccc" stroke-width="1"/>
+  <text x="500" y="525" class="title" text-anchor="middle">System Flow Steps</text>
+  
+  <text x="70" y="550" class="title">1. Document Processing (Startup):</text>
+  <text x="90" y="570" class="text">• Course documents loaded from docs/ folder</text>
+  <text x="90" y="585" class="text">• Document Processor chunks content (800 chars, 100 overlap)</text>
+  <text x="90" y="600" class="text">• Vector Store creates embeddings using all-MiniLM-L6-v2</text>
+  <text x="90" y="615" class="text">• ChromaDB stores both metadata and content chunks</text>
+  
+  <text x="70" y="645" class="title">2. User Query Processing:</text>
+  <text x="90" y="665" class="text">• Frontend sends query to FastAPI /api/query endpoint</text>
+  <text x="90" y="680" class="text">• RAG System orchestrates the response generation</text>
+  <text x="90" y="695" class="text">• AI Generator calls Claude with registered search tools</text>
+  <text x="90" y="710" class="text">• Claude uses CourseSearchTool for semantic retrieval</text>
+  <text x="90" y="725" class="text">• Response generated with context and returned to frontend</text>
+  
+</svg>
